@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:title" content="CIR0930">
 <meta property="og:description" content="文化創造館 メンテナンスクラブの記録カード323枚を連なりに束ねたAIの仮構成">
-<title>CIR0930</title>
+<title>CIR0930 展示版</title>
 <style>
   :root{
     --ground:#F6F4F3; --ink:#4C4640; --ink2:#4C464099; --ink3:#4C464055; --panel:#FAF8F5;
@@ -142,6 +142,30 @@
     header{padding:10px 14px 8px;gap:4px;flex-direction:column;} h1{font-size:1rem;} .stats{font-size:.6rem;}
     #bb-text{max-height:32vh;} .gd-card{padding:22px 20px 18px;}
   }
+
+  /* ===== 展示版 ===== */
+  :root{ --tj-blur:2.4px; }
+  body{cursor:none;}
+  #lake{filter:blur(var(--tj-blur)) saturate(1.05);pointer-events:none;}
+  #legend,#keys{filter:blur(calc(var(--tj-blur)*1.5));opacity:.62;pointer-events:none;user-select:none;}
+  #lg-resize{display:none;}
+  header .hint,#spread-box,#help,#guide,#bb-close,#bb-nav,#bb-both{display:none !important;}
+  header{pointer-events:none;}
+  #bubble{display:none !important;}
+  .tj-card{position:fixed;left:0;top:0;z-index:40;width:min(340px,70vw);background:var(--panel);border-radius:11px;padding:13px 15px 9px;
+    opacity:0;transition:opacity .9s ease;pointer-events:none;will-change:transform,opacity;}
+  .tj-card.show{opacity:1;}
+  .tj-card .ac{position:absolute;top:0;left:0;right:0;height:4px;border-radius:11px 11px 0 0;}
+  .tj-card .lb{font-family:var(--serif);font-size:.86rem;font-weight:600;letter-spacing:.05em;}
+  .tj-card .tx{font-family:var(--serif);font-size:.74rem;line-height:1.95;margin-top:6px;color:var(--ink);}
+  .tj-card .tx mark{background-color:transparent;color:inherit;mix-blend-mode:multiply;-webkit-box-decoration-break:clone;box-decoration-break:clone;
+    background-image:linear-gradient(transparent 55%,var(--c) 55%);}
+  .tj-card .mt{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:.56rem;color:var(--ink3);font-family:var(--mono);}
+  .tj-card .mt .dot{width:8px;height:8px;border-radius:50%;}
+  .tj-focus{position:fixed;z-index:35;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .9s ease;
+    box-shadow:0 0 0 2px #FAF8F5,0 0 18px 4px #FAF8F5AA;}
+  .tj-focus.show{opacity:1;}
+  #tj-line{position:fixed;z-index:34;left:0;top:0;width:100vw;height:100vh;pointer-events:none;}
 </style>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "95b3d60c1470411785b3336b6d2485f0"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -162,6 +186,7 @@
   <div class="lg-body" id="ky-body"></div>
 </div>
 <canvas id="lake"></canvas>
+<svg id="tj-line"></svg>
 <div id="bubble">
   <div id="bb-accent"></div>
   <button id="bb-close">×</button>
@@ -699,7 +724,7 @@ function frame(now){
   const k=1-Math.exp(-dt*5.5), k2=1-Math.exp(-dt*7);
   rx+=(rxT-rx)*k; ry+=(ryT-ry)*k; zoom+=(zoomT-zoom)*k; spread+=(spreadT-spread)*k;
   centerTargets(); ccx+=(ccxT-ccx)*k2; ccy+=(ccyT-ccy)*k2;
-  if(selected==null && activeSeq==null && activeBig==null && now-lastInteract>2600) ryT+=0.05*dt;
+  ryT+=TJ.speed*dt; ry=ryT;
   const t=now*0.001;
   nodes.forEach(n=>{ const bob=Math.sin(t*n.bs+n.ph)*6; const [X,Y,Z]=rot3(n.x*spread, (n.y+bob)*spread, n.z*spread); const zc=Math.max(Z+CAMD,160); const s=FOV*zoom/zc; n.sx=ccx+X*s; n.sy=ccy+Y*s; n.s=s; n.depth=Z; const mR=maxR*spread; n.alpha=Math.max(0.3,Math.min(1,1.12-((Z+mR)/(2*mR))*0.75)); });
   ctx.clearRect(0,0,vw,vh);
@@ -746,7 +771,7 @@ function frame(now){
       uses.forEach((si,kk)=>{ ctx.beginPath(); ctx.arc(n.sx,n.sy,r+4.5*n.s, kk*span-Math.PI/2+gap/2, (kk+1)*span-Math.PI/2-gap/2); ctx.strokeStyle=mixGround(fam(si).hot,fog*0.6); ctx.globalAlpha=al*0.85; ctx.stroke(); });
       ctx.globalAlpha=al;
     }
-    const near=(sel||hov||(zoom>1.05&&n.depth<-maxR*spread*0.3))&&al>0.3&&!onStrand;
+    const near=false;
     if(near){ const fs=Math.max(9,10.5*n.s); ctx.font=`${sel||hov?"600 ":""}${fs}px -apple-system,"Hiragino Sans",sans-serif`; ctx.textAlign="center"; ctx.fillStyle="#4C4640"; ctx.globalAlpha=al*(sel||hov?0.95:0.5); ctx.fillText(cardById[n.id].label, n.sx, n.sy+r+fs+4); ctx.globalAlpha=al; }
   });
   ctx.textAlign="center"; ctx.textBaseline="middle";
@@ -948,6 +973,116 @@ document.getElementById("gd-start").addEventListener("click",hideGuide);
 guide.addEventListener("click",e=>{ if(e.target===guide) hideGuide(); });
 document.getElementById("help").addEventListener("click",showGuide);
 addEventListener("keydown",e=>{ if(e.key==="Escape"&&!guide.classList.contains("hide")) hideGuide(); });
+
+/* ===== 展示版：手前に来たカードを順番に出す ===== */
+const TJ=(()=>{ const q=new URLSearchParams(location.search); const f=(k,d,lo,hi)=>{ const v=parseFloat(q.get(k)); return (v>=lo&&v<=hi)?v:d; };
+  return { speed:f("speed",0.02,0,0.5), dwell:f("dwell",20,3,120), blur:f("blur",2.4,0,12) }; })();
+document.documentElement.style.setProperty("--tj-blur",TJ.blur+"px");
+spread=spreadT=1; resize();
+guide.classList.add("hide");
+/* 常に2枚。2つの枠がそれぞれ別の連なりを、札の並び順に1枚ずつたどる（11/28）。
+   ・一度出した札は一巡するまで出さない（2本の連なりに入る札は、2本目では飛ばして先へ進む）
+   ・連なりの終わりまで来たら、まだたどっていない次の連なりの頭へ跳ぶ
+   ・置き場所は出した時に決めた側のまま札についていく。2枚が近づいたら上下にゆっくり離す */
+const tjSvg=document.getElementById("tj-line");
+const T0=performance.now();
+const tjShown=new Set(); const tjLog=[]; window.__tjLog=tjLog;
+function tjParts(){
+  const el=document.createElement("div"); el.className="tj-card"; el.innerHTML='<div class="ac"></div><div class="lb"></div><div class="tx"></div><div class="mt"></div>'; document.body.appendChild(el);
+  const fc=document.createElement("div"); fc.className="tj-focus"; document.body.appendChild(fc);
+  const ln=document.createElementNS("http://www.w3.org/2000/svg","line"); ln.setAttribute("stroke","#4C4640"); ln.setAttribute("stroke-width","1"); ln.setAttribute("stroke-opacity","0"); tjSvg.appendChild(ln);
+  return {el,fc,ln,push:0,rect:null};
+}
+const slots=[0,1].map(i=>Object.assign(tjParts(),{i,id:null,seq:null,idx:-1,cursor:i===0?0:Math.floor(SEQS.length/2),next:T0+1500,first:i===1?1.5:1}));
+const leaving=[];
+function tjRender(it,id,si){
+  const card=cardById[id]; const seqs=seqsOf[id]; const el=it.el;
+  el.querySelector(".lb").textContent=card.label;
+  const tx=el.querySelector(".tx"), mt=el.querySelector(".mt"); mt.innerHTML="";
+  let f=NEUTRAL;
+  if(si==null){ tx.textContent=card.text; }
+  else{ const sq=SEQS[si]; f=fam(si); tx.innerHTML=sq.html[sq.cards.indexOf(id)];
+    seqs.forEach(kk=>{ const d=document.createElement("span"); d.className="dot"; d.style.background=`linear-gradient(160deg,${fam(kk).hot},${fam(kk).glaze})`; mt.appendChild(d); }); }
+  tx.style.setProperty("--c",f.glaze);
+  el.style.boxShadow=`0 5px 22px ${f.deep}2E`;
+  el.querySelector(".ac").style.background=`linear-gradient(160deg, ${f.hot}, ${f.glaze})`;
+  const src=document.createElement("span"); src.textContent=card.w.replace(/_文化創造館_\d+$/,""); mt.appendChild(src);
+}
+/* 次に出す札を決める：いまの連なりの続き → なければ次の連なりへ跳ぶ → 落穂 → 一巡したら最初から */
+function tjNext(sl){
+  const other=slots.find(o=>o!==sl);
+  const free=id=>!tjShown.has(id)&&id!==other.id;
+  for(let guard=0;guard<3;guard++){
+    if(sl.seq!=null){ const cs=SEQS[sl.seq].cards; for(let k=sl.idx+1;k<cs.length;k++){ if(free(cs[k])){ sl.idx=k; return {id:cs[k],si:sl.seq,jump:false}; } } }
+    for(let t=0;t<SEQS.length;t++){ const si=(sl.cursor+t)%SEQS.length; if(si===other.seq||si===sl.seq) continue;
+      const k=SEQS[si].cards.findIndex(free); if(k>=0){ sl.seq=si; sl.idx=k; sl.cursor=(si+1)%SEQS.length; return {id:SEQS[si].cards[k],si,jump:true}; } }
+    const lo=leftovers.find(free); if(lo){ sl.seq=null; sl.idx=-1; return {id:lo,si:null,jump:true}; }
+    if(other.seq!=null){ const cs=SEQS[other.seq].cards; let rest=false; for(let k=other.idx+1;k<cs.length;k++) if(!tjShown.has(cs[k])) rest=true; if(rest&&guard===0){ /* 残りは相手の連なりだけ：一巡とみなす */ } }
+    tjShown.clear(); if(other.id) tjShown.add(other.id); sl.seq=null; sl.idx=-1;
+  }
+  return null;
+}
+const MODES={ L:(n,r,w,h)=>[n.sx-r-w,n.sy-h*0.3], R:(n,r,w,h)=>[n.sx+r,n.sy-h*0.3], U:(n,r,w,h)=>[n.sx-w/2,n.sy-r-h], D:(n,r,w,h)=>[n.sx-w/2,n.sy+r] };
+function tjRect(it,mode,push){
+  const n=nodeById[it.id]; const w=it.el.offsetWidth, h=it.el.offsetHeight; const r=n.wr*n.s+12;
+  let [x,y]=MODES[mode](n,r,w,h); y+=push;
+  x=Math.max(12,Math.min(vw-w-12,x)); y=Math.max(64,Math.min(vh-h-12,y));
+  return {x,y,w,h};
+}
+function hit(a,b,m){ return !(a.x+a.w+m<b.x||b.x+b.w+m<a.x||a.y+a.h+m<b.y||b.y+b.h+m<a.y); }
+function tjChooseMode(sl){
+  const n=nodeById[sl.id]; const other=slots.find(o=>o!==sl); const ob=other.id?other.rect:null;
+  const wide=vw>=sl.el.offsetWidth*2+260;
+  const pref=wide?(n.sx<ccx?["L","R","U","D"]:["R","L","D","U"]):(n.sy<ccy?["U","D","R","L"]:["D","U","L","R"]);
+  let fb=null, fb2=null;
+  for(const m of pref){ const b=tjRect(sl,m,0); const covers=n.sx>b.x-6&&n.sx<b.x+b.w+6&&n.sy>b.y-6&&n.sy<b.y+b.h+6; const ov=ob&&hit(b,ob,18);
+    if(!covers&&!ov) return m; if(!ov&&!fb) fb=m; if(!fb2) fb2=m; }
+  if(fb||!ob) return fb||fb2;
+  /* どの側でも相手のカードに当たる：出す前（まだ見えない間）に上下へずらして当たらない所から始める */
+  const m=fb2; const b=tjRect(sl,m,0);
+  const upP=(ob.y-18-b.h)-b.y-1, dnP=(ob.y+ob.h+18)-b.y+1;
+  const okUp=b.y+upP>=64, okDn=b.y+dnP+b.h<=vh-12;
+  if(okUp&&(!okDn||Math.abs(upP)<=Math.abs(dnP))) sl.push=upP; else if(okDn) sl.push=dnP;
+  return m;
+}
+function tjPlace(it){
+  const n=nodeById[it.id]; const rf=n.wr*n.s+7; const b=tjRect(it,it.mode,it.push); it.rect=b;
+  it.el.style.transform=`translate3d(${b.x.toFixed(2)}px,${b.y.toFixed(2)}px,0)`;
+  it.fc.style.left=(n.sx-rf)+"px"; it.fc.style.top=(n.sy-rf)+"px"; it.fc.style.width=it.fc.style.height=(2*rf)+"px";
+  const bx=Math.max(b.x,Math.min(b.x+b.w,n.sx)), by=Math.max(b.y,Math.min(b.y+b.h,n.sy));
+  const vx=bx-n.sx, vy=by-n.sy, d=Math.hypot(vx,vy)||1;
+  it.ln.setAttribute("x1",n.sx+vx/d*rf); it.ln.setAttribute("y1",n.sy+vy/d*rf); it.ln.setAttribute("x2",bx); it.ln.setAttribute("y2",by);
+  it.ln.setAttribute("stroke-opacity",(!it.gone&&d>rf+4)?"0.28":"0");
+}
+let tjLast=0;
+function tjStep(now){
+  const dt=Math.min(0.1,tjLast?(now-tjLast)/1000:0.016); tjLast=now;
+  slots.forEach(sl=>{
+    if(now>=sl.next){
+      const nx=tjNext(sl);
+      if(!nx){ sl.next=now+500; }
+      else{
+        if(sl.id!=null){ const old={el:sl.el,fc:sl.fc,ln:sl.ln,id:sl.id,mode:sl.mode,push:sl.push,gone:true}; old.el.classList.remove("show"); old.fc.classList.remove("show");
+          leaving.push(old); setTimeout(()=>{ old.el.remove(); old.fc.remove(); old.ln.remove(); leaving.splice(leaving.indexOf(old),1); },1000);
+          Object.assign(sl,tjParts()); }
+        sl.id=nx.id; tjShown.add(nx.id); tjLog.push([sl.i,nx.id,nx.si,sl.idx,nx.jump?1:0]);
+        tjRender(sl,nx.id,nx.si); sl.mode=tjChooseMode(sl); tjPlace(sl);
+        const el=sl.el, fc=sl.fc; requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.classList.add("show"); fc.classList.add("show"); }));
+        sl.next=now+TJ.dwell*1000*sl.first; sl.first=1;
+      }
+    }
+  });
+  /* 2枚が近づいたら上下にゆっくり離す（連続的な力なので位置は飛ばない） */
+  const [A,B]=slots;
+  if(A.id&&B.id&&A.rect&&B.rect&&hit(A.rect,B.rect,10)){ const up=(A.rect.y+A.rect.h/2)<=(B.rect.y+B.rect.h/2)?A:B, dn=up===A?B:A; up.push-=70*dt; dn.push+=70*dt; }
+  slots.forEach(sl=>{ if(sl.id!=null) tjPlace(sl); });
+  leaving.forEach(tjPlace);
+  requestAnimationFrame(tjStep);
+}
+requestAnimationFrame(tjStep);
+/* 展示用：画面スリープを抑える（対応ブラウザのみ） */
+async function tjWake(){ try{ if(navigator.wakeLock) await navigator.wakeLock.request("screen"); }catch(e){} }
+tjWake(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") tjWake(); });
 </script>
 </body>
 </html>
